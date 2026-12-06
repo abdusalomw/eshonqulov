@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CyberMetro CTF — Chilonzor & O'zbekiston Yo'llari</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <header class="cyber-header">
+        <div class="logo">
+            <span class="badge red">CHILONZOR</span>
+            <span class="badge blue">O'ZBEKISTON</span>
+            <h1>CYBER<span class="accent">METRO</span></h1>
+        </div>
+
+        <!-- Yo'nalishlar kesimida alohida hisoblagichlar -->
+        <div class="stats">
+            <div class="stat-box chilonzor-stat">
+                <span class="line-dot red"></span> Chilonzor: <strong id="chilonzor-solved">0</strong> / <span>13</span>
+            </div>
+            <div class="stat-box ozbekiston-stat">
+                <span class="line-dot blue"></span> O'zbekiston: <strong id="ozbekiston-solved">0</strong> / <span>11</span>
+            </div>
+            <div class="stat-box total-stat">
+                Umumiy: <strong id="total-solved">0</strong> / <span>24</span>
+            </div>
+        </div>
+    </header>
+
+    <!-- 1-EKRAN: JONLI METRO XARITASI -->
+    <main id="map-screen" class="screen active">
+        <div class="map-toolbar">
+            <div class="map-instructions">
+                [DISPETCHERLIK]: Chilonzor (CH-01..20) va O'zbekiston (UZ-01..20) liniyalarida tarkiblar real-time qatnovda. Bekatni tanlang.
+            </div>
+            <div class="line-filters">
+                <button class="filter-btn active" data-filter="all">Barchasi (24)</button>
+                <button class="filter-btn" data-filter="chilonzor">Chilonzor yo'li (13)</button>
+                <button class="filter-btn" data-filter="ozbekiston">O'zbekiston yo'li (11)</button>
+            </div>
+        </div>
+
+        <div class="svg-container">
+            <svg id="metro-svg" viewBox="0 0 1200 680" xmlns="http://www.w3.org/2000/svg">
+                <defs>
+                    <filter id="glow-red" x="-20%" y="-20%" width="140%" height="140%">
+                        <feGaussianBlur stdDeviation="3" result="blur" />
+                        <feMerge>
+                            <feMergeNode in="blur" />
+                            <feMergeNode in="SourceGraphic" />
+                        </feMerge>
+                    </filter>
+                    <filter id="glow-blue" x="-20%" y="-20%" width="140%" height="140%">
+                        <feGaussianBlur stdDeviation="3" result="blur" />
+                        <feMerge>
+                            <feMergeNode in="blur" />
+                            <feMergeNode in="SourceGraphic" />
+                        </feMerge>
+                    </filter>
+                </defs>
+
+                <!-- Koordinata panjarasi -->
+                <g stroke="#131c29" stroke-width="1">
+                    <line x1="0" y1="170" x2="1200" y2="170" />
+                    <line x1="0" y1="340" x2="1200" y2="340" />
+                    <line x1="0" y1="510" x2="1200" y2="510" />
+                    <line x1="300" y1="0" x2="300" y2="680" />
+                    <line x1="600" y1="0" x2="600" y2="680" />
+                    <line x1="900" y1="0" x2="900" y2="680" />
+                </g>
+
+                <!-- Paxtakor — Alisher Navoiy o'tish tuguni -->
+                <line x1="450" y1="245" x2="450" y2="205" stroke="#475569" stroke-width="14" stroke-linecap="round" />
+                <line x1="450" y1="245" x2="450" y2="205" stroke="#070a0f" stroke-width="9" stroke-linecap="round" />
+
+                <!-- 1. CHILONZOR YO'LI (Qizil trassa) -->
+                <path id="track-chilonzor"
+                      d="M 130,620 L 130,375 L 220,275 L 450,245 L 630,275 L 820,220 L 1030,115"
+                      fill="none"
+                      stroke="#ff2a55"
+                      stroke-width="6"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                      filter="url(#glow-red)" />
+
+                <!-- 2. O'ZBEKISTON YO'LI (Ko'k trassa) -->
+                <path id="track-ozbekiston"
+                      d="M 150,70 L 245,135 L 340,175 L 395,192 L 450,205 L 535,315 L 615,395 L 710,455 L 815,435 L 930,445 L 1050,490"
+                      fill="none"
+                      stroke="#00a8ff"
+                      stroke-width="6"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                      filter="url(#glow-blue)" />
+
+                <!-- Bekatlar va nomlar qatlami -->
+                <g id="stations-layer"></g>
+
+                <!-- Poyezdlar qatlami (bekatlar ustida ajralib ko'rinishi uchun) -->
+                <g id="trains-chilonzor"></g>
+                <g id="trains-ozbekiston"></g>
+            </svg>
+        </div>
+    </main>
+
+    <!-- 2-EKRAN: BEKATNING 2D PLATFORMASI -->
+    <section id="station-screen" class="screen hidden">
+        <div class="station-topbar">
+            <button id="back-to-map" class="cyber-btn">🗺️ Xaritaga qaytish</button>
+            <div class="station-title-group">
+                <span id="station-line-badge" class="badge red">CHILONZOR YO'LI</span>
+                <h2 id="current-station-title">Bekat nomi</h2>
+            </div>
+            <span id="station-category" class="category-tag">KATEGORIYA</span>
+        </div>
+
+        <!-- Poyezdga o'tirib qo'shni bekatlarga o'tish paneli -->
+        <div class="transit-nav-bar">
+            <button id="prev-station-btn" class="transit-btn prev">
+                <span class="dir-arrow">🚇 ⬅️</span>
+                <div class="dir-info">
+                    <small>Oldingi bekatga o'tish</small>
+                    <strong id="prev-station-name">—</strong>
+                </div>
+            </button>
+
+            <div class="platform-indicator">
+                <span id="platform-code">PLATFORMA #01</span>
+                <small>Poyezdga o'tirib harakatlaning</small>
+            </div>
+
+            <button id="next-station-btn" class="transit-btn next">
+                <div class="dir-info" style="text-align: right;">
+                    <small>Keyingi bekatga o'tish</small>
+                    <strong id="next-station-name">—</strong>
+                </div>
+                <span class="dir-arrow">➡️ 🚇</span>
+            </button>
+        </div>
+
+        <!-- 2D Platforma sahnasi -->
+        <div class="station-2d-viewport" id="station-viewport">
+            <div id="transit-overlay" class="transit-overlay hidden">
+                <div class="moving-train-banner">🚇 POYEZD HARAKATLANMOQDA... KEYINGI BEKATGA YETIB KELINDI</div>
+            </div>
+
+            <div id="station-architecture-bg" class="station-architecture-bg"></div>
+
+            <div class="station-wall-header">
+                <div class="wall-sign" id="wall-sign-text">BEKAT</div>
+                <div class="cctv-cam">● LIVE PLATFORM</div>
+            </div>
+
+            <!-- 2D Obyektlar maydoni -->
+            <div class="station-floor" id="station-objects-container"></div>
+
+            <!-- Platforma cheti va temir yo'l -->
+            <div class="platform-edge">
+                <div class="yellow-safety-line"></div>
+                <div class="railway-track"></div>
+            </div>
+        </div>
+
+        <!-- Savol matni va Javob kiritish paneli -->
+        <div class="challenge-console">
+            <div class="console-box story-box">
+                <div class="box-header-row">
+                    <h3>[SAVOL TAXTACHASI MA'LUMOTI]</h3>
+                    <button id="open-board-btn" class="cyber-btn small">📋 Taxtachani kattalashtirish</button>
+                </div>
+                <div id="challenge-text-area" class="challenge-text-area"></div>
+            </div>
+
+            <div class="console-box submit-box">
+                <h3>[JAVOBNI TASDIQLASH]</h3>
+                <p class="hint-format">Kutilayotgan shakl: <code id="answer-format-hint">CTF{...}</code></p>
+                <div class="input-group">
+                    <input type="text" id="answer-input" placeholder="Javobni kiriting...">
+                    <button id="submit-answer-btn" class="cyber-btn primary">Tekshirish</button>
+                </div>
+                <div id="answer-feedback" class="feedback-msg"></div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Savol taxtachasi / Obyekt Modal oynasi -->
+    <div id="object-modal" class="modal hidden">
+        <div class="modal-content">
+            <span class="close-modal" id="close-modal-btn">&times;</span>
+            <h3 id="modal-obj-title">Savol taxtachasi</h3>
+            <div id="modal-obj-body" class="modal-body"></div>
+        </div>
+    </div>
+
+    <script src="script.js"></script>
+</body>
+</html>
